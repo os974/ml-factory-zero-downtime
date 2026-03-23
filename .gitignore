@@ -1,0 +1,26 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+build/
+dist/
+wheels/
+*.egg-info
+
+# Virtual environments
+.venv
+.env
+venv/
+.venv/
+
+# MLflow & Data (Important !)
+mlruns/
+mlruns_db/
+minio_data/
+
+# Docker
+.docker/
+
+# OS
+.DS_Store
+Thumbs.db

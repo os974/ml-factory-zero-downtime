@@ -1,0 +1,63 @@
+import pandas as pd
+import requests
+import streamlit as st
+
+API_URL = "http://api:8000/predict"
+
+st.set_page_config(page_title="ML Factory", layout="centered")
+
+st.title("🌸 ML Factory - Iris Predictor")
+
+# Charger dataset
+try:
+    df = pd.read_csv("/app/data/iris_test.csv")
+except Exception:
+    st.error("❌ Dataset introuvable. Vérifie iris_test.csv")
+    st.stop()
+
+# Affichage dataset
+st.subheader("📊 Dataset de test")
+st.dataframe(df)
+
+# Sélection
+index = st.slider("Choisir une ligne", 0, len(df) - 1, 0)
+
+features = df.drop(columns=["target"])
+row = features.iloc[index].tolist()
+
+st.write("### 🔍 Données sélectionnées")
+st.write("DEBUG row:", row)
+
+# Bouton prédiction
+if st.button("🔮 Prédire"):
+    try:
+        response = requests.post(API_URL, json={"features": row})
+
+        if response.status_code == 200:
+            result = response.json()
+            st.success(result)
+
+            # ✅ Badge version modèle
+            st.markdown(
+                f"""
+                <div style="padding:10px;border-radius:10px;background-color:#222;color:white">
+                🧠 <b>Modèle en production :</b> Version {result["model_version"]}
+                </div>
+                """,
+                unsafe_allow_html=True,
+            )
+
+            # ✅ Prédiction
+            classes = ["setosa", "versicolor", "virginica"]
+            st.success(f"🌼 Classe prédite : {classes[result['prediction']]}")
+
+            # ✅ Probabilités
+            if "probabilities" in result:
+                st.subheader("📈 Probabilités")
+                st.bar_chart(result["probabilities"])
+
+        else:
+            st.error(f"Erreur API: {response.text}")
+
+    except Exception as e:
+        st.error(f"❌ Impossible de contacter l'API: {e}")

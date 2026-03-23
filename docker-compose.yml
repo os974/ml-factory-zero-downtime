@@ -1,0 +1,64 @@
+services:
+
+  minio:
+    image: minio/minio
+    container_name: minio
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    environment:
+      MINIO_ROOT_USER: minioadmin
+      MINIO_ROOT_PASSWORD: minioadmin
+    command: server /data --console-address ":9001"
+    volumes:
+      - minio_data:/data
+
+  mlflow:
+    image: ghcr.io/mlflow/mlflow
+    container_name: mlflow_server
+    depends_on:
+      - minio
+    ports:
+      - "5000:5000"
+    env_file:
+      - .env
+    environment:
+      - MLFLOW_SERVER_ALLOWED_HOSTS=*
+    command: >
+      mlflow server
+      --backend-store-uri sqlite:////mlflow/mlflow.db
+      --default-artifact-root s3://mlflow/
+      --host 0.0.0.0
+    volumes:
+      - mlflow_data:/mlflow
+
+  api:
+    build:
+      context: .
+      dockerfile: src/api/Dockerfile
+    container_name: fastapi_api
+    depends_on:
+      - mlflow
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env
+    volumes:
+      # On monte la racine pour que "src.api.main" soit trouvable par Python
+      - .:/app
+
+  front:
+    build:
+        context: .
+        dockerfile: src/front/Dockerfile
+    container_name: streamlit_front
+    ports:
+    - "8501:8501"
+    depends_on:
+    - api
+    env_file:
+      - .env
+
+volumes:
+  minio_data:
+  mlflow_data:
